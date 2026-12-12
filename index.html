@@ -61,6 +61,12 @@
 .cl-map.is-picking, .cl-map.is-picking .cl-kh { cursor: crosshair; }
 .cl-map line { vector-effect: non-scaling-stroke; }
 .cl-sw-loc { width: 10px; height: 10px; border-radius: 50%; background: var(--color-fg); border: 2px solid var(--color-bg); box-shadow: 0 0 0 1px var(--color-fg); }
+.cl-tiles image { pointer-events: none; }
+.cl-map.is-sat { background: #20241f; }
+.cl-map.is-sat .cl-lbl { fill: #ffffff; stroke: rgba(0, 0, 0, 0.72); }
+.cl-sat-attrib { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; padding: 10px 8px 4px; font-size: 10px; line-height: 1.3; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.9); background: linear-gradient(transparent, rgba(0,0,0,.45)); pointer-events: none; }
+.cl-sat-attrib b { font-size: 12px; font-weight: 600; letter-spacing: .01em; }
+.cl-sat-attrib span { text-align: right; max-width: 70%; }
 .cl-bars { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 120px; }
 .cl-bar-row { display: grid; grid-template-columns: minmax(70px, 38%) minmax(0, 1fr) 2.6em; align-items: center; gap: 8px; font-size: var(--cds-font-size-caption); cursor: pointer; border-radius: 4px; padding: 2px 4px; }
 .cl-bar-row:hover { background: var(--color-bg); }
@@ -91,6 +97,12 @@
   window.DASH_PARAMS = { district: '', khoroo: '', loc: '', near_n: 10 };
 </script>
 <script src="/assets/dash-shim.js"></script>
+<script>
+  // Satellite basemap. Paste a Google Maps Platform API key with "Map Tiles API" enabled
+  // to use Google satellite imagery; leave it empty to use Esri World Imagery.
+  window.BASEMAP_CONFIG = { googleApiKey: '' };
+</script>
+<script src="/assets/satellite.js"></script>
 </head>
 <body>
 <div id="dash-root">
@@ -105,7 +117,11 @@
     <label class="cl-field"><span>Хороо</span><select class="dash-select" data-draw="khoroo-select" aria-label="Хороо" data-source="khoroo_counts"></select></label>
     <button type="button" class="cl-btn" id="reset-btn">Сонголт цэвэрлэх</button>
     <div class="cl-toggles" id="layer-toggles">
-      <label><input type="checkbox" id="tg-base" checked> Суурь зураг</label>
+      <label>Суурь зураг <select class="dash-select" id="base-select" aria-label="Суурь зураг">
+        <option value="sat" selected>Хиймэл дагуулын зураг</option>
+        <option value="osm">Зам, гол (шугаман)</option>
+        <option value="none">Суурь зураггүй</option>
+      </select></label>
       <label><input type="checkbox" id="tg-pts" checked> Харилцагчийн цэг</label>
       <label><input type="checkbox" id="tg-z1"> Бүс 101–113</label>
       <label><input type="checkbox" id="tg-z2"> Бүс 201–204</label>
@@ -189,7 +205,7 @@
         <span class="cl-legend-item js-sw-z1"><i class="cl-sw cl-sw-line"></i>Бүс 1xx</span>
         <span class="cl-legend-item js-sw-z2"><i class="cl-sw cl-sw-line"></i>Бүс 2xx</span>
       </div>
-      <p class="cl-attrib">Суурь зураг: © OpenStreetMap-ийн оролцогчид (ODbL)</p>
+      <p class="cl-attrib">Шугаман суурь зураг: © OpenStreetMap-ийн оролцогчид (ODbL). Хиймэл дагуулын зургийн эх сурвалжийг газрын зураг дээр харуулна.</p>
     </section>
 
     <div class="cl-side">
@@ -455,7 +471,8 @@ dash.draw('khoroo-select', (sel) => {
 });
 
 document.querySelectorAll('#reset-btn').forEach((b) => b.addEventListener('click', () => CL.pick('', '')));
-document.querySelectorAll('#layer-toggles input').forEach((i) => i.addEventListener('change', () => dash.draw('map')));
+document.querySelectorAll('#layer-toggles input, #base-select').forEach((i) => i.addEventListener('change', () => dash.draw('map')));
+if (window.SAT) SAT.onChange(() => { if (CL.map) CL.map.renderTiles(true); });
 document.querySelectorAll('.cl-seg-btn').forEach((b) => b.addEventListener('click', () => {
   CL.extent = b.getAttribute('data-extent');
   document.querySelectorAll('.cl-seg-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -495,6 +512,7 @@ dash.draw('map', {
   mount(el) {
     const svg = d3.select(el).append('svg').attr('role', 'img')
       .attr('aria-label', 'Улаанбаатарын дүүрэг, хорооны хил, бүсүүд ба харилцагчийн байршлын газрын зураг');
+    const tiles = svg.append('g').attr('class', 'cl-tiles');
     const g = svg.append('g');
     const L = {
       water: g.append('g'), kh: g.append('g'), ways: g.append('g'), roads: g.append('g'),
@@ -502,10 +520,52 @@ dash.draw('map', {
       pts: g.append('g'), near: g.append('g'), zlbl: g.append('g'), lbl: g.append('g'),
     };
     const tip = d3.select(el).append('div').attr('class', 'cl-tip');
-    const made = { svg, g, L, tip, k: 1, fitKey: null, cache: {} };
+    const attrib = d3.select(el).append('div').attr('class', 'cl-sat-attrib').style('display', 'none');
+    attrib.append('b');
+    attrib.append('span');
+    const made = { svg, g, L, tip, tiles, attrib, k: 1, fitKey: null, cache: {}, w: 0, h: 0, sat: false };
+    let tileFrame = 0;
+    made.renderTiles = (now) => {
+      if (!now) { if (!tileFrame) tileFrame = requestAnimationFrame(() => { tileFrame = 0; made.renderTiles(true); }); return; }
+      const S = window.SAT;
+      if (!made.sat || !made.proj || !S || !S.url) {
+        tiles.selectAll('image').remove();
+        attrib.style('display', 'none');
+        return;
+      }
+      const t = d3.zoomTransform(svg.node());
+      const s = made.proj.scale() * t.k;
+      const [tx0, ty0] = made.proj.translate();
+      const TX = t.x + t.k * tx0, TY = t.y + t.k * ty0;
+      const world = 2 * Math.PI * s;                       // web-mercator world width in px
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const z = Math.max(0, Math.min(S.maxZoom, Math.round(Math.log2((world * dpr) / 256))));
+      const n = 2 ** z, ts = world / n;
+      const ox = TX - Math.PI * s, oy = TY - Math.PI * s;  // pixel position of the world's top-left corner
+      const x0 = Math.max(0, Math.floor(-ox / ts)), x1 = Math.min(n - 1, Math.floor((made.w - ox) / ts));
+      const y0 = Math.max(0, Math.floor(-oy / ts)), y1 = Math.min(n - 1, Math.floor((made.h - oy) / ts));
+      const list = [];
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) list.push({ z, x, y, key: S.provider + '/' + z + '/' + x + '/' + y });
+      if (list.length > 200) return;
+      tiles.selectAll('image').data(list, (d) => d.key)
+        .join('image')
+        .attr('href', (d) => S.url(d.z, d.x, d.y))
+        .attr('x', (d) => ox + d.x * ts)
+        .attr('y', (d) => oy + d.y * ts)
+        .attr('width', ts + 0.6)
+        .attr('height', ts + 0.6)
+        .attr('preserveAspectRatio', 'none');
+      // Attribution for the visible area
+      const inv = (px, py) => made.proj.invert([(px - t.x) / t.k, (py - t.y) / t.k]);
+      const nw = inv(0, 0), se = inv(made.w, made.h);
+      if (nw && se) S.viewport(z, Math.min(85, nw[1]), Math.max(-85, se[1]), se[0], nw[0]);
+      attrib.style('display', null);
+      attrib.select('b').text(S.label);
+      attrib.select('span').text(S.copyright);
+    };
     made.zoom = d3.zoom().scaleExtent([1, 20])
       .filter((e) => (e.type === 'wheel' ? (e.ctrlKey || e.metaKey) : e.type.startsWith('touch') ? e.touches.length > 1 : !e.button))
-      .on('zoom', (e) => { g.attr('transform', e.transform); made.k = e.transform.k; made.rescale(); });
+      .on('zoom', (e) => { g.attr('transform', e.transform); made.k = e.transform.k; made.rescale(); made.renderTiles(); });
     svg.call(made.zoom).on('dblclick.zoom', null);
     svg.on('click', (e) => {
       if (!CL.pickMode || !made.proj) return;
@@ -562,7 +622,11 @@ dash.draw('map', {
     const p = dash.params();
     const district = p.district || '', khoroo = p.khoroo || '';
     const showPts = !!document.querySelector('#tg-pts:checked');
-    const showBase = !!document.querySelector('#tg-base:checked');
+    const baseSel = document.querySelector('#base-select');
+    const base = baseSel ? baseSel.value : 'sat';
+    const showBase = base === 'osm';
+    made.sat = base === 'sat';
+    el.classList.toggle('is-sat', made.sat);
     const locParts = String(p.loc || '').split(',').map(Number);
     const loc = locParts.length === 2 && locParts.every(Number.isFinite) ? [locParts[1], locParts[0]] : null;
     const near = loc && NR.status === 'ok' ? NR.data : [];
@@ -574,6 +638,7 @@ dash.draw('map', {
     const w = Math.max(280, el.clientWidth);
     const h = Math.round(Math.max(340, Math.min(640, w * 0.7)));
     made.svg.attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`);
+    made.w = w; made.h = h;
 
     // What to fit
     let target, fitKey;
@@ -643,9 +708,10 @@ dash.draw('map', {
       .attr('fill-opacity', (f) => {
         const n = cnt.get(f.properties.district + '|' + f.properties.khoroo) || 0;
         const o = CL.opac[CL.stepOf(n)];
-        return inDist(f) ? Math.max(o, 0.02) : o * 0.35;
+        const m = made.sat ? 0.8 : 1;
+        return inDist(f) ? Math.max(o * m, made.sat ? 0 : 0.02) : o * 0.35 * m;
       })
-      .style('stroke', (f) => (khoroo && f.properties.district === district && f.properties.khoroo === khoroo ? 'var(--color-fg)' : 'var(--color-fg-muted)'))
+      .style('stroke', (f) => (khoroo && f.properties.district === district && f.properties.khoroo === khoroo ? (made.sat ? '#ffeb3b' : 'var(--color-fg)') : (made.sat ? '#ffffff' : 'var(--color-fg-muted)')))
       .attr('stroke-opacity', (f) => (khoroo && f.properties.district === district && f.properties.khoroo === khoroo ? 1 : inDist(f) ? 0.45 : 0.2))
       .attr('stroke-width', (f) => (khoroo && f.properties.district === district && f.properties.khoroo === khoroo ? 2.5 : 0.6))
       .on('mousemove', (e, f) => {
@@ -667,8 +733,8 @@ dash.draw('map', {
       .attr('d', path)
       .attr('fill', 'none')
       .attr('pointer-events', 'none')
-      .style('stroke', 'var(--color-fg)')
-      .attr('stroke-opacity', (f) => (!district || f.properties.district === district ? 0.9 : 0.35))
+      .style('stroke', made.sat ? '#ffffff' : 'var(--color-fg)')
+      .attr('stroke-opacity', (f) => (!district || f.properties.district === district ? 0.95 : 0.4))
       .attr('stroke-width', (f) => (district && f.properties.district === district ? 2.4 : 1.4));
 
     // Zones
@@ -704,8 +770,8 @@ dash.draw('map', {
       .attr('cx', (d) => d.x)
       .attr('cy', (d) => d.y)
       .style('fill', c1)
-      .attr('fill-opacity', (d) => (d.on ? 0.95 : 0.25))
-      .style('stroke', 'var(--color-bg)')
+      .attr('fill-opacity', (d) => (d.on ? 0.95 : made.sat ? 0.45 : 0.25))
+      .style('stroke', made.sat ? '#ffffff' : 'var(--color-bg)')
       .on('mousemove', (e, d) => {
         const z = [d.c.zone_1xx, d.c.zone_2xx].filter(Boolean).join(', ');
         const nr = nearById.get(String(d.c.id));
@@ -767,6 +833,7 @@ dash.draw('map', {
       .text((d) => d.t);
 
     made.rescale();
+    made.renderTiles(true);
   },
   unmount() { CL.map = null; },
 });
