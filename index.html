@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Харилцагчийн байршил — дүүрэг, хороо</title>
+<link rel="stylesheet" href="/assets/theme.css">
+<style>
+.cl-wrap { display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-family: var(--font-sans); color: var(--color-fg); }
+.cl-title { font-family: var(--font-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-xs); }
+.cl-lede { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-body); line-height: 1.5; }
+.cl-lede b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+.cl-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--cds-gap-md); }
+.cl-field { display: flex; flex-direction: column; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); min-width: 0; }
+.cl-field .dash-select { min-width: 200px; max-width: 100%; }
+.cl-btn { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background-color: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 12px; cursor: pointer; }
+.cl-btn:hover { border-color: var(--color-fg-muted); }
+.cl-toggles { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); padding-bottom: 6px; }
+.cl-toggles label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.cl-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--cds-gap-md); }
+.cl-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.cl-kpi-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cl-kpi-val { font-family: var(--font-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: var(--cds-gap-xs) 0; min-height: 1.2em; }
+.cl-kpi-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.cl-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--cds-gap-md); align-items: start; }
+@media (max-width: 860px) { .cl-grid { grid-template-columns: minmax(0, 1fr); } }
+.cl-side { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+.cl-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-sm); }
+.cl-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.cl-hint { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); }
+.cl-seg { display: inline-flex; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; }
+.cl-seg-btn { font: inherit; font-size: var(--cds-font-size-caption); background-color: transparent; color: var(--color-fg-muted); border: 0; padding: 5px 10px; cursor: pointer; }
+.cl-seg-btn[aria-pressed="true"] { background-color: var(--color-bg); color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.cl-map-box { position: relative; }
+.cl-map { position: relative; min-height: 380px; border-radius: var(--cds-radius); overflow: hidden; background: var(--color-bg); }
+.cl-map svg { display: block; width: 100%; touch-action: pan-y; }
+.cl-zoom { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 2; }
+.cl-zoom .cl-btn { width: 30px; height: 30px; padding: 0; line-height: 1; font-size: 16px; }
+.cl-map path { vector-effect: non-scaling-stroke; }
+.cl-map .cl-kh { cursor: pointer; }
+.cl-map .cl-lbl { pointer-events: none; paint-order: stroke; stroke: var(--color-bg); stroke-width: 3px; stroke-linejoin: round; fill: var(--color-fg); font-family: var(--font-sans); }
+.cl-map .cl-pt { cursor: default; }
+.cl-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 9px; font-size: var(--cds-font-size-caption); line-height: 1.4; max-width: 240px; z-index: 5; opacity: 0; transition: opacity .1s; }
+.cl-tip strong { display: block; font-weight: var(--cds-font-weight-medium); }
+.cl-tip span { display: block; color: var(--cds-text-secondary); }
+.cl-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm) var(--cds-gap-md); margin-top: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cl-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.cl-sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; border: 1px solid var(--color-border-line); }
+.cl-sw-pt { width: 9px; height: 9px; border-radius: 50%; }
+.cl-sw-line { width: 16px; height: 0; border: 0; border-top: 2px dashed currentColor; border-radius: 0; }
+.cl-sw-road { width: 16px; height: 0; border: 0; border-top: 2px solid color-mix(in srgb, var(--color-fg) 40%, transparent); border-radius: 0; }
+.cl-sw-water { background: color-mix(in srgb, #4a90c8 45%, transparent); border-color: #4a90c8; }
+.cl-sw-dist { width: 16px; height: 0; border: 0; border-top: 2px solid var(--color-fg); border-radius: 0; }
+.cl-attrib { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; }
+.cl-near-form { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin-bottom: var(--cds-gap-sm); }
+.cl-loc-input { width: 280px; }
+.cl-btn[aria-pressed="true"] { border-color: var(--color-fg); background-color: var(--color-bg); font-weight: var(--cds-font-weight-medium); }
+.cl-msg { font-size: var(--cds-font-size-caption); color: var(--color-bad); margin: 0 0 var(--cds-gap-sm); }
+.cl-near-wrap { max-height: 340px; overflow: auto; }
+.cl-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cl-map.is-picking, .cl-map.is-picking .cl-kh { cursor: crosshair; }
+.cl-map line { vector-effect: non-scaling-stroke; }
+.cl-sw-loc { width: 10px; height: 10px; border-radius: 50%; background: var(--color-fg); border: 2px solid var(--color-bg); box-shadow: 0 0 0 1px var(--color-fg); }
+.cl-bars { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 120px; }
+.cl-bar-row { display: grid; grid-template-columns: minmax(70px, 38%) minmax(0, 1fr) 2.6em; align-items: center; gap: 8px; font-size: var(--cds-font-size-caption); cursor: pointer; border-radius: 4px; padding: 2px 4px; }
+.cl-bar-row:hover { background: var(--color-bg); }
+.cl-bar-row.is-on { background: var(--color-bg); font-weight: var(--cds-font-weight-medium); }
+.cl-bar-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-bar-track { height: 12px; border-radius: 3px; background: transparent; }
+.cl-bar-fill { height: 100%; border-radius: 3px; }
+.cl-bar-val { text-align: right; font-variant-numeric: tabular-nums; }
+.cl-bars-scroll { max-height: 360px; overflow-y: auto; }
+.cl-empty { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-sm) 0; }
+.cl-search { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background-color: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 10px; min-width: 0; width: 220px; max-width: 100%; }
+.cl-table-wrap { max-height: 460px; overflow: auto; }
+.cl-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); }
+.cl-table th { position: sticky; top: 0; background: var(--color-panel); text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.cl-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.cl-table tbody tr:hover td { background: var(--color-bg); }
+</style>
+<script src="/assets/d3.min.js"></script>
+<script>
+  // Data files and default filters for the runtime in dash-shim.js
+  window.DASH_SOURCES = {
+    customers: '/data/customers.json',
+    khoroos: '/data/khoroos.json',
+    districts: '/data/districts.json',
+    zones: '/data/zones.json',
+    basemap: '/data/basemap.json',
+  };
+  window.DASH_PARAMS = { district: '', khoroo: '', loc: '', near_n: 10 };
+</script>
+<script src="/assets/dash-shim.js"></script>
+</head>
+<body>
+<div id="dash-root">
+<div class="cl-wrap">
+  <header id="head">
+    <h1 class="cl-title">Харилцагчийн байршил — дүүрэг, хороогоор</h1>
+    <p class="cl-lede" id="lede"><span data-draw="scope" class="dash-skeleton" data-source="selection" data-field="scope" data-row="0">—</span>: <b data-draw="n-cust" class="dash-skeleton" data-source="selection" data-field="customers" data-row="0">—</b> харилцагч <b data-draw="n-kh" class="dash-skeleton" data-source="selection" data-field="khoroos_with" data-row="0">—</b> хороонд байрлаж байна.<span class="js-top-sentence"> Хамгийн олон харилцагчтай нь <b data-draw="top-name" data-source="selection" data-field="top_name" data-row="0">—</b> (<b data-draw="top-n" data-source="selection" data-field="top_n" data-row="0">—</b>).</span></p>
+  </header>
+
+  <div class="cl-filters" id="filters">
+    <label class="cl-field"><span>Дүүрэг</span><select class="dash-select" data-draw="district-select" aria-label="Дүүрэг" data-source="by_district"></select></label>
+    <label class="cl-field"><span>Хороо</span><select class="dash-select" data-draw="khoroo-select" aria-label="Хороо" data-source="khoroo_counts"></select></label>
+    <button type="button" class="cl-btn" id="reset-btn">Сонголт цэвэрлэх</button>
+    <div class="cl-toggles" id="layer-toggles">
+      <label><input type="checkbox" id="tg-base" checked> Суурь зураг</label>
+      <label><input type="checkbox" id="tg-pts" checked> Харилцагчийн цэг</label>
+      <label><input type="checkbox" id="tg-z1"> Бүс 101–113</label>
+      <label><input type="checkbox" id="tg-z2"> Бүс 201–204</label>
+    </div>
+  </div>
+
+  <div class="cl-kpis" id="kpis">
+    <div class="cl-card" id="kpi-customers" data-embeddable>
+      <div class="cl-kpi-label">Харилцагч</div>
+      <div class="cl-kpi-val dash-skeleton" data-draw="k-cust" data-source="selection" data-field="customers" data-row="0">—</div>
+      <div class="cl-kpi-sub">Нийт харилцагчийн <span data-draw="k-share" data-source="selection" data-field="share_pct" data-row="0">—</span>%</div>
+    </div>
+    <div class="cl-card" id="kpi-khoroo" data-embeddable>
+      <div class="cl-kpi-label">Харилцагчтай хороо</div>
+      <div class="cl-kpi-val dash-skeleton"><span data-draw="k-khw" data-source="selection" data-field="khoroos_with" data-row="0">—</span> / <span data-draw="k-kht" data-source="selection" data-field="khoroos_total" data-row="0">—</span></div>
+      <div class="cl-kpi-sub">Сонгосон хүрээн дэх нийт хороонаас</div>
+    </div>
+    <div class="cl-card" id="kpi-chain" data-embeddable>
+      <div class="cl-kpi-label">Сүлжээ дэлгүүр</div>
+      <div class="cl-kpi-val dash-skeleton" data-draw="k-chain" data-source="selection" data-field="chain_n" data-row="0">—</div>
+      <div class="cl-kpi-sub">Харилцагчийн <span data-draw="k-chainp" data-source="selection" data-field="chain_pct" data-row="0">—</span>% (нэрээр нь ангилсан)</div>
+    </div>
+  </div>
+
+  <section class="cl-card" id="near-card" data-embeddable>
+    <div class="cl-card-head"><h2 class="cl-h2">Байршлаас хамгийн ойр дэлгүүрүүд</h2></div>
+    <p class="cl-hint">Координат (өргөрөг, уртраг — жишээ нь 47.9185, 106.9177) эсвэл Google Maps-ийн холбоос оруулна уу. Мөн газрын зураг дээр дарж эсвэл төхөөрөмжийнхөө байршлаар сонгож болно. Зайг шулуун шугамаар тооцно.</p>
+    <form class="cl-near-form" id="near-form">
+      <input type="text" class="cl-search cl-loc-input" id="loc-input" placeholder="47.9185, 106.9177" aria-label="Байршил: өргөрөг, уртраг" autocomplete="off">
+      <select class="dash-select" id="near-n" aria-label="Хэдэн дэлгүүр харуулах">
+        <option value="5">Ойрын 5</option>
+        <option value="10" selected>Ойрын 10</option>
+        <option value="20">Ойрын 20</option>
+      </select>
+      <button type="submit" class="cl-btn">Хайх</button>
+      <button type="button" class="cl-btn" id="loc-pick" aria-pressed="false">Газрын зураг дээр сонгох</button>
+      <button type="button" class="cl-btn" id="loc-gps">Миний байршил</button>
+      <button type="button" class="cl-btn" id="loc-clear">Арилгах</button>
+    </form>
+    <p class="cl-msg" id="loc-error" hidden>Координатыг танисангүй. Өргөрөг, уртрагийг таслалаар тусгаарлаж оруулна уу (жишээ нь 47.9185, 106.9177).</p>
+    <p class="cl-msg" id="gps-error" hidden>Төхөөрөмжийн байршлыг авч чадсангүй. Координатаа гараар оруулах эсвэл газрын зураг дээр дарж сонгоно уу.</p>
+    <p class="cl-hint" id="pick-hint" hidden>Газрын зураг дээр байршлаа дарна уу.</p>
+    <div class="cl-near-wrap">
+      <table class="cl-table" data-source="nearest" data-row-key="id">
+        <thead><tr><th data-field="rank">№</th><th data-field="name">Нэр</th><th data-field="brand">Сүлжээ</th><th data-field="district">Дүүрэг</th><th data-field="khoroo">Хороо</th><th data-field="distance_km" class="cl-num">Зай, км</th></tr></thead>
+        <tbody data-draw="near-list"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="cl-grid">
+    <section class="cl-card" id="map-card" data-embeddable>
+      <div class="cl-card-head">
+        <h2 class="cl-h2">Газрын зураг</h2>
+        <div class="cl-seg" role="group" aria-label="Харах хүрээ">
+          <button type="button" class="cl-seg-btn" data-extent="core" aria-pressed="true">Төв 6 дүүрэг</button>
+          <button type="button" class="cl-seg-btn" data-extent="all" aria-pressed="false">Бүх нийслэл</button>
+        </div>
+      </div>
+      <p class="cl-hint">Дүүрэг, хороон дээр дарж сонгоно. Ctrl + хулганы дугуй эсвэл +/− товчоор томруулна.</p>
+      <div class="cl-map-box">
+        <div class="cl-zoom">
+          <button type="button" class="cl-btn" data-zoom="in" aria-label="Томруулах">+</button>
+          <button type="button" class="cl-btn" data-zoom="out" aria-label="Жижигрүүлэх">−</button>
+          <button type="button" class="cl-btn" data-zoom="reset" aria-label="Анхны байдал">⟲</button>
+        </div>
+        <div class="cl-map dash-skeleton" data-draw="map" data-source="basemap districts khoroos zones customers khoroo_counts nearest" data-fetchpriority="high"></div>
+      </div>
+      <div class="cl-legend" id="map-legend">
+        <span>Хороон дахь харилцагч:</span>
+        <span class="cl-legend-item"><i class="cl-sw js-sw" data-step="0"></i>0</span>
+        <span class="cl-legend-item"><i class="cl-sw js-sw" data-step="1"></i>1</span>
+        <span class="cl-legend-item"><i class="cl-sw js-sw" data-step="2"></i>2–3</span>
+        <span class="cl-legend-item"><i class="cl-sw js-sw" data-step="3"></i>4–6</span>
+        <span class="cl-legend-item"><i class="cl-sw js-sw" data-step="4"></i>7+</span>
+        <span class="cl-legend-item"><i class="cl-sw cl-sw-dist"></i>Дүүргийн хил</span>
+        <span class="cl-legend-item"><i class="cl-sw cl-sw-pt js-sw-pt"></i>Харилцагч</span>
+        <span class="cl-legend-item"><i class="cl-sw cl-sw-loc"></i>Сонгосон байршил</span>
+        <span class="cl-legend-item"><i class="cl-sw cl-sw-road"></i>Төв зам</span>
+        <span class="cl-legend-item"><i class="cl-sw cl-sw-water"></i>Гол, ус</span>
+        <span class="cl-legend-item js-sw-z1"><i class="cl-sw cl-sw-line"></i>Бүс 1xx</span>
+        <span class="cl-legend-item js-sw-z2"><i class="cl-sw cl-sw-line"></i>Бүс 2xx</span>
+      </div>
+      <p class="cl-attrib">Суурь зураг: © OpenStreetMap-ийн оролцогчид (ODbL)</p>
+    </section>
+
+    <div class="cl-side">
+      <section class="cl-card" id="breakdown-card" data-embeddable>
+        <div class="cl-card-head">
+          <h2 class="cl-h2 js-bd-dist">Дүүрэг тус бүрийн харилцагч</h2>
+          <h2 class="cl-h2 js-bd-kh" hidden>Хороо тус бүрийн харилцагч</h2>
+        </div>
+        <p class="cl-hint">Мөр дээр дарж шүүнэ.</p>
+        <div class="cl-bars-scroll"><div class="cl-bars dash-skeleton" data-draw="bars" data-source="breakdown"></div></div>
+      </section>
+      <section class="cl-card" id="brand-card" data-embeddable>
+        <div class="cl-card-head"><h2 class="cl-h2">Сүлжээгээр</h2></div>
+        <p class="cl-hint">Сонгосон хүрээнд, дэлгүүрийн нэрний эхнээс ангилсан.</p>
+        <div class="cl-bars dash-skeleton" data-draw="brands" data-source="by_brand"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="cl-card" id="table-card">
+    <div class="cl-card-head">
+      <h2 class="cl-h2">Харилцагчийн жагсаалт</h2>
+      <input type="search" class="cl-search" id="tbl-search" placeholder="Нэрээр хайх" aria-label="Нэрээр хайх">
+    </div>
+    <div class="cl-table-wrap">
+      <table class="cl-table" data-source="customers" data-row-key="id">
+        <thead><tr><th data-field="name">Нэр</th><th data-field="brand">Сүлжээ</th><th data-field="district">Дүүрэг</th><th data-field="khoroo">Хороо</th><th data-field="zone_1xx">Бүс 1xx</th><th data-field="zone_2xx">Бүс 2xx</th></tr></thead>
+        <tbody data-draw="table"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ---------- Calculations ----------
+dash.calc('khoroo_counts', {
+  inputs: ['khoroos', 'customers'],
+  title: 'Хороо тус бүрийн харилцагч',
+  description: 'Хороо бүрийн хилд орсон харилцагчийн тоо, харилцагчгүй хороог 0-ээр.',
+  fn: (khoroos, customers) => {
+    const n = new Map();
+    for (const c of customers) {
+      const key = c.district + '|' + c.khoroo;
+      n.set(key, (n.get(key) || 0) + 1);
+    }
+    return khoroos.map((k) => ({ district: k.district, khoroo: k.khoroo, number: Number(k.number), customers: n.get(k.district + '|' + k.khoroo) || 0 }));
+  },
+});
+
+dash.calc('by_district', {
+  inputs: ['districts', 'customers', 'khoroos'],
+  title: 'Дүүрэг тус бүрийн харилцагч',
+  description: 'Дүүрэг бүрийн харилцагч, хорооны тоо, харилцагчтай хорооны тоо.',
+  fn: (districts, customers, khoroos) => {
+    const rows = districts.map((d) => {
+      const cs = customers.filter((c) => c.district === d.district);
+      return {
+        district: d.district,
+        customers: cs.length,
+        khoroos_total: khoroos.filter((k) => k.district === d.district).length,
+        khoroos_with: new Set(cs.map((c) => c.khoroo)).size,
+      };
+    });
+    const outside = customers.filter((c) => c.district === 'УБ-аас гадна').length;
+    if (outside) rows.push({ district: 'УБ-аас гадна', customers: outside, khoroos_total: 0, khoroos_with: 0 });
+    return rows.sort((a, b) => b.customers - a.customers || a.district.localeCompare(b.district));
+  },
+});
+
+dash.calc('selection', {
+  inputs: ['customers', 'khoroos'],
+  title: 'Сонгосон хүрээний үзүүлэлт',
+  description: 'Сонгосон дүүрэг, хорооны харилцагч, хамрагдсан хороо, сүлжээ дэлгүүрийн тоо.',
+  fn: (customers, khoroos) => {
+    const p = dash.params();
+    const district = p.district || '';
+    const khoroo = p.khoroo || '';
+    const inSel = (c) => (!district || c.district === district) && (!khoroo || c.khoroo === khoroo);
+    const cs = customers.filter(inSel);
+    const khs = khoroos.filter((k) => (!district || k.district === district) && (!khoroo || k.khoroo === khoroo));
+    const group = new Map();
+    for (const c of cs) {
+      const key = district ? c.khoroo : c.district;
+      if (key) group.set(key, (group.get(key) || 0) + 1);
+    }
+    const top = [...group.entries()].sort((a, b) => b[1] - a[1])[0] || ['', 0];
+    const chain = cs.filter((c) => c.brand !== 'Бусад').length;
+    const scope = !district ? 'Нийслэл, бүх дүүрэг' : district === 'УБ-аас гадна' ? 'Нийслэлээс гадна' : khoroo ? `${district} дүүрэг, ${khoroo}` : `${district} дүүрэг`;
+    return [{
+      scope,
+      customers: cs.length,
+      total: customers.length,
+      share_pct: customers.length ? Math.round((cs.length / customers.length) * 100) : 0,
+      khoroos_with: new Set(cs.filter((c) => c.khoroo).map((c) => c.district + '|' + c.khoroo)).size,
+      khoroos_total: khs.length,
+      top_name: district ? top[0] : (top[0] ? top[0] + ' дүүрэг' : ''),
+      top_n: top[1],
+      chain_n: chain,
+      chain_pct: cs.length ? Math.round((chain / cs.length) * 100) : 0,
+    }];
+  },
+});
+
+dash.calc('breakdown', {
+  inputs: ['customers', 'khoroos'],
+  title: 'Сонголтын задаргаа',
+  description: 'Дүүрэг сонгоогүй үед дүүргээр, сонгосон үед тухайн дүүргийн хороогоор харилцагчийн тоо.',
+  fn: (customers, khoroos) => {
+    const district = dash.params().district || '';
+    if (!district) {
+      const n = new Map();
+      for (const c of customers) n.set(c.district, (n.get(c.district) || 0) + 1);
+      return [...n.entries()].map(([label, customers]) => ({ level: 'district', label, district: label, khoroo: '', customers }))
+        .sort((a, b) => b.customers - a.customers);
+    }
+    const n = new Map();
+    for (const c of customers) if (c.district === district && c.khoroo) n.set(c.khoroo, (n.get(c.khoroo) || 0) + 1);
+    return khoroos.filter((k) => k.district === district && n.get(k.khoroo))
+      .map((k) => ({ level: 'khoroo', label: k.khoroo, district, khoroo: k.khoroo, number: Number(k.number), customers: n.get(k.khoroo) }))
+      .sort((a, b) => b.customers - a.customers || a.number - b.number);
+  },
+});
+
+dash.calc('by_brand', {
+  inputs: ['customers'],
+  title: 'Сүлжээгээр (сонгосон хүрээнд)',
+  description: 'Сонгосон дүүрэг, хорооны харилцагчийг нэрээр нь ангилсан сүлжээгээр тоолсон.',
+  fn: (customers) => {
+    const p = dash.params();
+    const n = new Map();
+    for (const c of customers) {
+      if ((p.district && c.district !== p.district) || (p.khoroo && c.khoroo !== p.khoroo)) continue;
+      n.set(c.brand, (n.get(c.brand) || 0) + 1);
+    }
+    return [...n.entries()].map(([brand, customers]) => ({ brand, customers }))
+      .sort((a, b) => (a.brand === 'Бусад') - (b.brand === 'Бусад') || b.customers - a.customers);
+  },
+});
+
+dash.calc('nearest', {
+  inputs: ['customers'],
+  title: 'Сонгосон байршилд хамгийн ойр дэлгүүрүүд',
+  description: 'Оруулсан байршлаас дэлгүүр бүр хүртэлх шулуун зай (км, бөмбөрцгийн томьёогоор), ойроос нь эрэмбэлсэн.',
+  fn: (customers) => {
+    const p = dash.params();
+    const parts = String(p.loc || '').split(',');
+    if (parts.length !== 2) return [];
+    const lat = Number(parts[0]), lon = Number(parts[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+    const n = Math.min(50, Math.max(1, Number(p.near_n) || 10));
+    const rad = Math.PI / 180;
+    const km = (la, lo) => {
+      const a = Math.sin(((la - lat) * rad) / 2) ** 2 + Math.cos(lat * rad) * Math.cos(la * rad) * Math.sin(((lo - lon) * rad) / 2) ** 2;
+      return 2 * 6371 * Math.asin(Math.sqrt(a));
+    };
+    return customers
+      .map((c) => ({ id: c.id, name: c.name, brand: c.brand, district: c.district, khoroo: c.khoroo, lat: Number(c.lat), lon: Number(c.lon), distance_km: Math.round(km(Number(c.lat), Number(c.lon)) * 100) / 100 }))
+      .sort((a, b) => a.distance_km - b.distance_km)
+      .slice(0, n)
+      .map((r, i) => ({ rank: i + 1, ...r }));
+  },
+});
+
+// ---------- Shared helpers ----------
+window.CL = {
+  CORE: ['Баянгол', 'Баянзүрх', 'Сонгинохайрхан', 'Сүхбаатар', 'Хан-Уул', 'Чингэлтэй'],
+  extent: 'core',
+  steps: [0, 1, 2, 4, 7],
+  opac: [0, 0.16, 0.32, 0.5, 0.72],
+  stepOf(n) { let s = 0; this.steps.forEach((v, i) => { if (n >= v) s = i; }); return s; },
+  fail(el, data) {
+    el.classList.toggle('dash-skeleton', data.status === 'loading');
+    return data.status !== 'ok';
+  },
+  text(name, ds, field, fmt) {
+    dash.draw(name, (el) => {
+      const d = dash.data(ds);
+      if (CL.fail(el, d) || !d.data || !d.data[0]) { el.textContent = d.status === 'error' ? '…' : '—'; return; }
+      const v = d.data[0][field];
+      el.textContent = fmt ? fmt(v) : String(v);
+    });
+  },
+  pick(district, khoroo) {
+    dash.setParams({ district: district || '', khoroo: khoroo || '', loc: '' });
+  },
+  pickMode: false,
+  setPickMode(on) {
+    CL.pickMode = on;
+    document.querySelectorAll('#loc-pick').forEach((b) => b.setAttribute('aria-pressed', String(on)));
+    document.querySelectorAll('#pick-hint').forEach((e) => { e.hidden = !on; });
+    document.querySelectorAll('.cl-map').forEach((e) => e.classList.toggle('is-picking', on));
+  },
+  parseLoc(text) {
+    const t = String(text || '');
+    const m = t.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/) || t.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/) ||
+      t.match(/(-?\d{1,3}(?:\.\d+)?)[\s,;]+(-?\d{1,3}(?:\.\d+)?)/);
+    if (!m) return null;
+    let a = Number(m[1]), b = Number(m[2]);
+    if (Math.abs(a) > 90 && Math.abs(b) <= 90) [a, b] = [b, a];
+    if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return null;
+    return [a, b];
+  },
+  setLoc(lat, lon) {
+    document.querySelectorAll('#loc-error, #gps-error').forEach((e) => { e.hidden = true; });
+    CL.setPickMode(false);
+    dash.setParams({ loc: `${lat.toFixed(6)},${lon.toFixed(6)}`, district: '', khoroo: '' });
+  },
+};
+
+// ---------- Text drawings ----------
+CL.text('scope', 'selection', 'scope');
+CL.text('n-cust', 'selection', 'customers');
+CL.text('n-kh', 'selection', 'khoroos_with');
+CL.text('top-name', 'selection', 'top_name');
+CL.text('top-n', 'selection', 'top_n');
+CL.text('k-cust', 'selection', 'customers');
+CL.text('k-share', 'selection', 'share_pct');
+CL.text('k-khw', 'selection', 'khoroos_with');
+CL.text('k-kht', 'selection', 'khoroos_total');
+CL.text('k-chain', 'selection', 'chain_n');
+CL.text('k-chainp', 'selection', 'chain_pct');
+
+dash.onData(() => {
+  const p = dash.params();
+  const sel = dash.data('selection');
+  const row = sel.status === 'ok' && sel.data && sel.data[0];
+  document.querySelectorAll('.js-top-sentence').forEach((e) => { e.hidden = !row || !!p.khoroo || !row.top_n; });
+  document.querySelectorAll('.js-bd-dist').forEach((e) => { e.hidden = !!p.district; });
+  document.querySelectorAll('.js-bd-kh').forEach((e) => { e.hidden = !p.district; });
+  document.querySelectorAll('#kpis .cl-kpi-val').forEach((e) => { if (sel.status !== 'loading') e.classList.remove('dash-skeleton'); });
+  const c0 = dash.colors[0], c1 = dash.colors[1] || dash.colors[0];
+  document.querySelectorAll('.js-sw').forEach((e) => {
+    const s = Number(e.getAttribute('data-step'));
+    e.style.background = s === 0 ? 'transparent' : `color-mix(in srgb, ${c0} ${Math.round(CL.opac[s] * 100)}%, transparent)`;
+  });
+  document.querySelectorAll('.js-sw-pt').forEach((e) => { e.style.background = c1; });
+  document.querySelectorAll('#near-n').forEach((e) => { e.value = String(p.near_n || 10); });
+  document.querySelectorAll('#loc-input').forEach((e) => {
+    if (document.activeElement !== e) e.value = p.loc ? String(p.loc).replace(',', ', ') : '';
+  });
+  document.querySelectorAll('.js-sw-z1').forEach((e) => { e.style.color = dash.colors[2] || c0; });
+  document.querySelectorAll('.js-sw-z2').forEach((e) => { e.style.color = dash.colors[3] || c0; });
+});
+
+// ---------- Controls ----------
+dash.draw('district-select', (sel) => {
+  const g = dash.data('by_district');
+  const rows = g.status === 'ok' ? g.data : [];
+  sel.replaceChildren(new Option('Бүх дүүрэг', ''), ...rows.map((r) => new Option(`${r.district} (${r.customers})`, r.district)));
+  sel.value = dash.params().district || '';
+  sel.onchange = () => CL.pick(sel.value, '');
+});
+
+dash.draw('khoroo-select', (sel) => {
+  const g = dash.data('khoroo_counts');
+  const district = dash.params().district || '';
+  const rows = g.status === 'ok' && district ? g.data.filter((r) => r.district === district).sort((a, b) => a.number - b.number) : [];
+  sel.replaceChildren(new Option(district ? 'Бүх хороо' : 'Эхлээд дүүрэг сонгоно уу', ''), ...rows.map((r) => new Option(`${r.khoroo} (${r.customers})`, r.khoroo)));
+  sel.disabled = !rows.length;
+  sel.value = dash.params().khoroo || '';
+  sel.onchange = () => CL.pick(district, sel.value);
+});
+
+document.querySelectorAll('#reset-btn').forEach((b) => b.addEventListener('click', () => CL.pick('', '')));
+document.querySelectorAll('#layer-toggles input').forEach((i) => i.addEventListener('change', () => dash.draw('map')));
+document.querySelectorAll('.cl-seg-btn').forEach((b) => b.addEventListener('click', () => {
+  CL.extent = b.getAttribute('data-extent');
+  document.querySelectorAll('.cl-seg-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  if (dash.params().district) CL.pick('', ''); else dash.draw('map');
+}));
+document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
+  if (CL.map) CL.map.zoomBy(b.getAttribute('data-zoom'));
+}));
+document.querySelectorAll('#near-form').forEach((f) => f.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const inp = f.querySelector('#loc-input');
+  const ll = CL.parseLoc(inp ? inp.value : '');
+  if (!ll) { document.querySelectorAll('#loc-error').forEach((x) => { x.hidden = false; }); return; }
+  if (inp) inp.blur();
+  CL.setLoc(ll[0], ll[1]);
+}));
+document.querySelectorAll('#near-n').forEach((s) => s.addEventListener('change', () => dash.setParams({ near_n: Number(s.value) })));
+document.querySelectorAll('#loc-pick').forEach((b) => b.addEventListener('click', () => CL.setPickMode(!CL.pickMode)));
+document.querySelectorAll('#loc-clear').forEach((b) => b.addEventListener('click', () => {
+  CL.setPickMode(false);
+  document.querySelectorAll('#loc-error, #gps-error').forEach((x) => { x.hidden = true; });
+  dash.setParams({ loc: '' });
+}));
+document.querySelectorAll('#loc-gps').forEach((b) => b.addEventListener('click', () => {
+  const fail = () => document.querySelectorAll('#gps-error').forEach((x) => { x.hidden = false; });
+  try {
+    if (!navigator.geolocation) return fail();
+    navigator.geolocation.getCurrentPosition((pos) => CL.setLoc(pos.coords.latitude, pos.coords.longitude), fail, { enableHighAccuracy: true, timeout: 10000 });
+  } catch (err) { fail(); }
+}));
+document.querySelectorAll('#tbl-search').forEach((i) => i.addEventListener('input', () => dash.draw('table')));
+</script>
+
+<script>
+// ---------- Map ----------
+dash.draw('map', {
+  mount(el) {
+    const svg = d3.select(el).append('svg').attr('role', 'img')
+      .attr('aria-label', 'Улаанбаатарын дүүрэг, хорооны хил, бүсүүд ба харилцагчийн байршлын газрын зураг');
+    const g = svg.append('g');
+    const L = {
+      water: g.append('g'), kh: g.append('g'), ways: g.append('g'), roads: g.append('g'),
+      dist: g.append('g'), zones: g.append('g'),
+      pts: g.append('g'), near: g.append('g'), zlbl: g.append('g'), lbl: g.append('g'),
+    };
+    const tip = d3.select(el).append('div').attr('class', 'cl-tip');
+    const made = { svg, g, L, tip, k: 1, fitKey: null, cache: {} };
+    made.zoom = d3.zoom().scaleExtent([1, 20])
+      .filter((e) => (e.type === 'wheel' ? (e.ctrlKey || e.metaKey) : e.type.startsWith('touch') ? e.touches.length > 1 : !e.button))
+      .on('zoom', (e) => { g.attr('transform', e.transform); made.k = e.transform.k; made.rescale(); });
+    svg.call(made.zoom).on('dblclick.zoom', null);
+    svg.on('click', (e) => {
+      if (!CL.pickMode || !made.proj) return;
+      const t = d3.zoomTransform(svg.node());
+      const ll = made.proj.invert(t.invert(d3.pointer(e, svg.node())));
+      if (ll && Number.isFinite(ll[0]) && Number.isFinite(ll[1])) CL.setLoc(ll[1], ll[0]);
+    });
+    made.rescale = () => {
+      const k = made.k;
+      L.pts.selectAll('circle').attr('r', (d) => (d.on ? 3.6 : 2.6) / Math.sqrt(k)).attr('stroke-width', 1 / k);
+      L.lbl.selectAll('text').attr('font-size', (d) => d.fs / k).style('stroke-width', 3 / k);
+      L.zlbl.selectAll('text').attr('font-size', 11 / k).style('stroke-width', 3 / k);
+      L.near.selectAll('.cl-loc').attr('transform', (d) => `translate(${d.x},${d.y}) scale(${1 / k})`);
+      L.near.selectAll('text').attr('font-size', 11 / k).style('stroke-width', 3 / k)
+        .attr('dx', 6 / k).attr('dy', -6 / k);
+    };
+    made.zoomBy = (how) => {
+      if (how === 'reset') svg.transition().duration(300).call(made.zoom.transform, d3.zoomIdentity);
+      else svg.transition().duration(250).call(made.zoom.scaleBy, how === 'in' ? 1.6 : 1 / 1.6);
+    };
+    CL.map = made;
+    return made;
+  },
+  update(el, made) {
+    const D = dash.data('districts'), K = dash.data('khoroos'), Z = dash.data('zones'), C = dash.data('customers'), KC = dash.data('khoroo_counts');
+    const B = dash.data('basemap');
+    const NR = dash.data('nearest');
+    const all = [D, K, Z, C, KC];
+    const loading = all.some((x) => x.status === 'loading');
+    el.classList.toggle('dash-skeleton', loading);
+    if (all.some((x) => x.status !== 'ok')) {
+      made.svg.attr('height', 0);
+      made.tip.style('opacity', 0);
+      if (!loading && !el.querySelector('.cl-empty')) {
+        const m = document.createElement('div');
+        m.className = 'cl-empty';
+        m.textContent = 'Газрын зургийн өгөгдөл ачаалагдсангүй.';
+        el.appendChild(m);
+      }
+      return;
+    }
+    el.querySelectorAll('.cl-empty').forEach((m) => m.remove());
+
+    // Parse geometries once per data load
+    const parse = (rows, key) => {
+      if (made.cache[key] && made.cache[key].src === rows) return made.cache[key].feats;
+      const feats = rows.map((r) => ({ type: 'Feature', properties: r, geometry: JSON.parse(r.geom) }));
+      made.cache[key] = { src: rows, feats };
+      return feats;
+    };
+    const dF = parse(D.data, 'd'), kF = parse(K.data, 'k'), zF = parse(Z.data, 'z');
+    const cnt = new Map(KC.data.map((r) => [r.district + '|' + r.khoroo, Number(r.customers)]));
+
+    const p = dash.params();
+    const district = p.district || '', khoroo = p.khoroo || '';
+    const showPts = !!document.querySelector('#tg-pts:checked');
+    const showBase = !!document.querySelector('#tg-base:checked');
+    const locParts = String(p.loc || '').split(',').map(Number);
+    const loc = locParts.length === 2 && locParts.every(Number.isFinite) ? [locParts[1], locParts[0]] : null;
+    const near = loc && NR.status === 'ok' ? NR.data : [];
+    const nearById = new Map(near.map((r) => [String(r.id), r]));
+    el.classList.toggle('is-picking', CL.pickMode);
+    const showZ1 = !!document.querySelector('#tg-z1:checked');
+    const showZ2 = !!document.querySelector('#tg-z2:checked');
+
+    const w = Math.max(280, el.clientWidth);
+    const h = Math.round(Math.max(340, Math.min(640, w * 0.7)));
+    made.svg.attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`);
+
+    // What to fit
+    let target, fitKey;
+    const ptFeat = (rows) => ({ type: 'Feature', geometry: { type: 'MultiPoint', coordinates: rows.map((c) => [Number(c.lon), Number(c.lat)]) } });
+    if (loc) {
+      const pts = [loc, [loc[0] - 0.004, loc[1] - 0.003], [loc[0] + 0.004, loc[1] + 0.003], ...near.map((r) => [Number(r.lon), Number(r.lat)])];
+      target = { type: 'Feature', geometry: { type: 'MultiPoint', coordinates: pts } }; fitKey = 'loc:' + p.loc + '|' + near.length;
+    } else if (district === 'УБ-аас гадна') {
+      target = ptFeat(C.data.filter((c) => c.district === district)); fitKey = 'out';
+    } else if (khoroo) {
+      target = { type: 'FeatureCollection', features: kF.filter((f) => f.properties.district === district && f.properties.khoroo === khoroo) }; fitKey = 'k:' + district + khoroo;
+    } else if (district) {
+      target = { type: 'FeatureCollection', features: dF.filter((f) => f.properties.district === district) }; fitKey = 'd:' + district;
+    } else if (CL.extent === 'core') {
+      target = { type: 'FeatureCollection', features: dF.filter((f) => CL.CORE.includes(f.properties.district)) }; fitKey = 'core';
+    } else {
+      target = { type: 'FeatureCollection', features: [...dF, ptFeat(C.data)] }; fitKey = 'all';
+    }
+    if (target.features && !target.features.length) target = { type: 'FeatureCollection', features: dF };
+    const pad = khoroo || loc ? 40 : 16;
+    const proj = d3.geoMercator().fitExtent([[pad, pad], [w - pad, h - pad]], target);
+    const path = d3.geoPath(proj);
+    made.proj = proj;
+    fitKey += '|' + w + 'x' + h;
+    if (made.fitKey !== fitKey) {
+      made.fitKey = fitKey;
+      made.svg.call(made.zoom.transform, d3.zoomIdentity);
+    }
+
+    const c0 = dash.colors[0], c1 = dash.colors[1] || c0;
+    const tip = made.tip;
+    const showTip = (e, lines) => {
+      tip.selectAll('*').remove();
+      tip.append('strong').text(lines[0]);
+      lines.slice(1).forEach((l) => tip.append('span').text(l));
+      const [x, y] = d3.pointer(e, el);
+      const tw = tip.node().offsetWidth, th = tip.node().offsetHeight;
+      tip.style('left', Math.min(x + 12, w - tw - 4) + 'px').style('top', (y + 14 + th > h ? y - th - 10 : y + 14) + 'px').style('opacity', 1);
+    };
+    const hideTip = () => tip.style('opacity', 0);
+
+    // Basemap (OpenStreetMap roads, rivers, water)
+    const bF = B.status === 'ok' && showBase ? parse(B.data, 'b') : [];
+    const WATER = '#4a90c8';
+    made.L.water.selectAll('path').data(bF.filter((f) => f.properties.layer === 'water'), (f) => 'w' + f.properties.class)
+      .join('path').attr('d', path).attr('pointer-events', 'none')
+      .style('fill', WATER).attr('fill-opacity', 0.35).style('stroke', 'none');
+    made.L.ways.selectAll('path').data(bF.filter((f) => f.properties.layer === 'waterway'), (f) => 'r' + f.properties.class)
+      .join('path').attr('d', path).attr('pointer-events', 'none').attr('fill', 'none')
+      .style('stroke', WATER)
+      .attr('stroke-opacity', (f) => (f.properties.class === 'river' ? 0.85 : 0.4))
+      .attr('stroke-width', (f) => (f.properties.class === 'river' ? 1.6 : 0.6));
+    made.L.roads.selectAll('path').data(bF.filter((f) => f.properties.layer === 'road'), (f) => 'x' + f.properties.class)
+      .join('path').attr('d', path).attr('pointer-events', 'none').attr('fill', 'none')
+      .style('stroke', 'var(--color-fg)')
+      .attr('stroke-opacity', (f) => (f.properties.class === 'primary' ? 0.45 : 0.25))
+      .attr('stroke-width', (f) => (f.properties.class === 'primary' ? 1.5 : 0.8))
+      .attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
+
+    // Khoroos (choropleth)
+    const inDist = (f) => !district || f.properties.district === district;
+    made.L.kh.selectAll('path').data(kF, (f) => f.properties.district + '|' + f.properties.khoroo)
+      .join('path')
+      .attr('class', 'cl-kh')
+      .attr('d', path)
+      .style('fill', c0)
+      .attr('fill-opacity', (f) => {
+        const n = cnt.get(f.properties.district + '|' + f.properties.khoroo) || 0;
+        const o = CL.opac[CL.stepOf(n)];
+        return inDist(f) ? Math.max(o, 0.02) : o * 0.35;
+      })
+      .style('stroke', (f) => (khoroo && f.properties.district === district && f.properties.khoroo === khoroo ? 'var(--color-fg)' : 'var(--color-fg-muted)'))
+      .attr('stroke-opacity', (f) => (khoroo && f.properties.district === district && f.properties.khoroo === khoroo ? 1 : inDist(f) ? 0.45 : 0.2))
+      .attr('stroke-width', (f) => (khoroo && f.properties.district === district && f.properties.khoroo === khoroo ? 2.5 : 0.6))
+      .on('mousemove', (e, f) => {
+        const n = cnt.get(f.properties.district + '|' + f.properties.khoroo) || 0;
+        showTip(e, [`${f.properties.district}, ${f.properties.khoroo}`, `Харилцагч: ${n}`, `Талбай: ${d3.format(',.2f')(f.properties.area_km2)} км²`]);
+      })
+      .on('mouseleave', hideTip)
+      .on('click', (e, f) => {
+        if (CL.pickMode) return;
+        const d = f.properties.district;
+        if (!district || district !== d) CL.pick(d, '');
+        else CL.pick(d, khoroo === f.properties.khoroo ? '' : f.properties.khoroo);
+      });
+    made.L.kh.selectAll('path').filter((f) => khoroo && f.properties.district === district && f.properties.khoroo === khoroo).raise();
+
+    // Districts outline
+    made.L.dist.selectAll('path').data(dF, (f) => f.properties.district)
+      .join('path')
+      .attr('d', path)
+      .attr('fill', 'none')
+      .attr('pointer-events', 'none')
+      .style('stroke', 'var(--color-fg)')
+      .attr('stroke-opacity', (f) => (!district || f.properties.district === district ? 0.9 : 0.35))
+      .attr('stroke-width', (f) => (district && f.properties.district === district ? 2.4 : 1.4));
+
+    // Zones
+    const zVis = zF.filter((f) => (f.properties.series === '1xx' ? showZ1 : showZ2));
+    const zColor = (f) => (f.properties.series === '1xx' ? dash.colors[2] || c0 : dash.colors[3] || c1);
+    made.L.zones.selectAll('path').data(zVis, (f) => f.properties.zone)
+      .join('path')
+      .attr('d', path)
+      .attr('fill', 'none')
+      .attr('pointer-events', 'none')
+      .style('stroke', zColor)
+      .attr('stroke-width', 1.8)
+      .attr('stroke-dasharray', '5 3');
+    made.L.zlbl.selectAll('text').data(zVis, (f) => f.properties.zone)
+      .join('text')
+      .attr('class', 'cl-lbl')
+      .attr('text-anchor', 'middle')
+      .attr('x', (f) => path.centroid(f)[0])
+      .attr('y', (f) => path.centroid(f)[1])
+      .style('fill', zColor)
+      .attr('font-weight', 600)
+      .text((f) => f.properties.zone);
+
+    // Customer points
+    const inSel = (c) => (!district || c.district === district) && (!khoroo || c.khoroo === khoroo);
+    const pts = showPts ? C.data.map((c) => {
+      const xy = proj([Number(c.lon), Number(c.lat)]);
+      return { c, x: xy[0], y: xy[1], on: loc ? nearById.has(String(c.id)) : inSel(c) };
+    }).sort((a, b) => a.on - b.on) : [];
+    made.L.pts.selectAll('circle').data(pts, (d) => d.c.id)
+      .join('circle')
+      .attr('class', 'cl-pt')
+      .attr('cx', (d) => d.x)
+      .attr('cy', (d) => d.y)
+      .style('fill', c1)
+      .attr('fill-opacity', (d) => (d.on ? 0.95 : 0.25))
+      .style('stroke', 'var(--color-bg)')
+      .on('mousemove', (e, d) => {
+        const z = [d.c.zone_1xx, d.c.zone_2xx].filter(Boolean).join(', ');
+        const nr = nearById.get(String(d.c.id));
+        const lines = [d.c.name, `${d.c.district}${d.c.khoroo ? ', ' + d.c.khoroo : ''}`, `Сүлжээ: ${d.c.brand}`, z ? `Бүс: ${z}` : 'Бүсэд хамаараагүй'];
+        if (nr) lines.push(`Зай: ${d3.format('.2f')(nr.distance_km)} км (№${nr.rank})`);
+        showTip(e, lines);
+      })
+      .on('mouseleave', hideTip);
+    made.L.pts.selectAll('circle').filter((d) => d.on).raise();
+
+    // Selected location: lines to the nearest shops, rank numbers, marker
+    const lp = loc ? proj(loc) : null;
+    const nearPts = lp ? near.map((r) => { const xy = proj([Number(r.lon), Number(r.lat)]); return { r, x: xy[0], y: xy[1] }; }) : [];
+    made.L.near.selectAll('line').data(nearPts, (d) => d.r.id)
+      .join('line')
+      .attr('x1', lp ? lp[0] : 0).attr('y1', lp ? lp[1] : 0)
+      .attr('x2', (d) => d.x).attr('y2', (d) => d.y)
+      .attr('pointer-events', 'none')
+      .style('stroke', 'var(--color-fg)').attr('stroke-opacity', 0.55).attr('stroke-width', 1).attr('stroke-dasharray', '3 3');
+    made.L.near.selectAll('text').data(nearPts, (d) => d.r.id)
+      .join('text')
+      .attr('class', 'cl-lbl')
+      .attr('x', (d) => d.x).attr('y', (d) => d.y)
+      .attr('font-weight', 600)
+      .text((d) => String(d.r.rank));
+    const mk = made.L.near.selectAll('g.cl-loc').data(lp ? [{ x: lp[0], y: lp[1] }] : [])
+      .join((enter) => {
+        const g2 = enter.append('g').attr('class', 'cl-loc').attr('pointer-events', 'none');
+        g2.append('circle').attr('r', 8).style('fill', 'var(--color-fg)').style('stroke', 'var(--color-bg)').attr('stroke-width', 2.5);
+        g2.append('circle').attr('r', 3).style('fill', 'var(--color-bg)');
+        return g2;
+      });
+    made.L.near.selectAll('g.cl-loc').raise();
+    made.L.near.raise();
+    made.L.lbl.raise();
+
+    // Labels: districts when none selected, khoroo numbers inside the selected district
+    let labels;
+    if (!district) {
+      labels = dF.map((f) => {
+        const [x, y] = path.centroid(f);
+        return { id: 'd' + f.properties.district, x, y, t: f.properties.district, fs: 12 };
+      });
+    } else if (district !== 'УБ-аас гадна') {
+      labels = kF.filter((f) => f.properties.district === district).map((f) => {
+        const [x, y] = path.centroid(f);
+        return { id: 'k' + f.properties.khoroo, x, y, t: String(f.properties.number), fs: 10 };
+      });
+    } else labels = [];
+    labels = labels.filter((l) => l.x > -50 && l.x < w + 50 && l.y > -50 && l.y < h + 50);
+    made.L.lbl.selectAll('text').data(labels, (d) => d.id)
+      .join('text')
+      .attr('class', 'cl-lbl')
+      .attr('text-anchor', 'middle')
+      .attr('dy', '0.35em')
+      .attr('x', (d) => d.x)
+      .attr('y', (d) => d.y)
+      .attr('font-weight', (d) => (d.fs > 11 ? 600 : 400))
+      .text((d) => d.t);
+
+    made.rescale();
+  },
+  unmount() { CL.map = null; },
+});
+</script>
+
+<script>
+// ---------- Bar lists ----------
+window.CL_bars = (el, data, opts) => {
+  el.classList.toggle('dash-skeleton', data.status === 'loading');
+  el.replaceChildren();
+  if (data.status !== 'ok') {
+    if (data.status === 'error') {
+      const m = document.createElement('div'); m.className = 'cl-empty'; m.textContent = 'Ачаалж чадсангүй.'; el.appendChild(m);
+    } else el.textContent = '—';
+    return;
+  }
+  const rows = data.data || [];
+  if (!rows.length) {
+    const m = document.createElement('div'); m.className = 'cl-empty'; m.textContent = 'Сонгосон хүрээнд харилцагч алга.'; el.appendChild(m);
+    return;
+  }
+  const max = d3.max(rows, (r) => Number(r.customers)) || 1;
+  const total = d3.sum(rows, (r) => Number(r.customers));
+  const tip = document.createElement('div'); tip.className = 'cl-tip';
+  rows.forEach((r) => {
+    const row = document.createElement('div');
+    row.className = 'cl-bar-row' + (opts.isOn(r) ? ' is-on' : '');
+    const lbl = document.createElement('div'); lbl.className = 'cl-bar-lbl'; lbl.textContent = opts.label(r);
+    const track = document.createElement('div'); track.className = 'cl-bar-track';
+    const fill = document.createElement('div'); fill.className = 'cl-bar-fill';
+    fill.style.width = (Number(r.customers) / max) * 100 + '%';
+    fill.style.background = opts.color;
+    track.appendChild(fill);
+    const val = document.createElement('div'); val.className = 'cl-bar-val'; val.textContent = String(r.customers);
+    row.append(lbl, track, val);
+    if (opts.onClick) row.addEventListener('click', () => opts.onClick(r)); else row.style.cursor = 'default';
+    row.addEventListener('mousemove', (e) => {
+      tip.replaceChildren();
+      const s = document.createElement('strong'); s.textContent = opts.label(r);
+      const a = document.createElement('span'); a.textContent = `Харилцагч: ${r.customers}`;
+      const b = document.createElement('span'); b.textContent = `Энэ жагсаалтын ${d3.format('.0%')(Number(r.customers) / total)}`;
+      tip.append(s, a, b);
+      const box = el.getBoundingClientRect();
+      tip.style.left = Math.min(e.clientX - box.left + 12, el.clientWidth - tip.offsetWidth - 4) + 'px';
+      tip.style.top = (e.clientY - box.top + 14) + 'px';
+      tip.style.opacity = 1;
+    });
+    row.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+    el.appendChild(row);
+  });
+  el.appendChild(tip);
+};
+
+dash.draw('bars', (el) => {
+  const p = dash.params();
+  CL_bars(el, dash.data('breakdown'), {
+    label: (r) => r.label,
+    color: dash.colors[0],
+    isOn: (r) => (r.level === 'district' ? r.district === p.district : r.khoroo === p.khoroo),
+    onClick: (r) => (r.level === 'district' ? CL.pick(r.district, '') : CL.pick(r.district, p.khoroo === r.khoroo ? '' : r.khoroo)),
+  });
+});
+
+dash.draw('brands', (el) => {
+  CL_bars(el, dash.data('by_brand'), {
+    label: (r) => r.brand,
+    color: dash.colors[1] || dash.colors[0],
+    isOn: () => false,
+  });
+});
+
+// ---------- Nearest list ----------
+dash.draw('near-list', (tb) => {
+  const d = dash.data('nearest');
+  tb.replaceChildren();
+  const msg = (t) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 6; td.className = 'cl-empty'; td.textContent = t; tr.appendChild(td); tb.appendChild(tr); };
+  if (d.status === 'loading') { msg('Тооцоолж байна…'); return; }
+  if (d.status !== 'ok') { msg('Ачаалж чадсангүй.'); return; }
+  if (!d.data.length) { msg('Байршил оруулаагүй байна.'); return; }
+  for (const r of d.data) {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-key', String(r.id));
+    [['rank', ''], ['name', ''], ['brand', ''], ['district', ''], ['khoroo', ''], ['distance_km', 'cl-num']].forEach(([f, cls]) => {
+      const td = document.createElement('td');
+      if (cls) td.className = cls;
+      td.textContent = f === 'distance_km' ? d3.format('.2f')(r[f]) : r[f] == null ? '' : String(r[f]);
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  }
+});
+
+// ---------- Table ----------
+dash.draw('table', (tb) => {
+  const d = dash.data('customers');
+  tb.replaceChildren();
+  const msg = (t) => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 6; td.className = 'cl-empty'; td.textContent = t; tr.appendChild(td); tb.appendChild(tr); };
+  if (d.status !== 'ok') { msg(d.status === 'error' ? 'Ачаалж чадсангүй.' : 'Ачаалж байна…'); return; }
+  const p = dash.params();
+  const box = tb.closest('.cl-card');
+  const qEl = box ? box.querySelector('.cl-search') : null;
+  const q = (qEl ? qEl.value : '').trim().toLowerCase();
+  const rows = d.data
+    .filter((c) => (!p.district || c.district === p.district) && (!p.khoroo || c.khoroo === p.khoroo))
+    .filter((c) => !q || String(c.name).toLowerCase().includes(q))
+    .sort((a, b) => a.district.localeCompare(b.district) || (Number(a.khoroo_number) || 0) - (Number(b.khoroo_number) || 0) || a.name.localeCompare(b.name));
+  if (!rows.length) { msg('Тохирох харилцагч алга.'); return; }
+  for (const c of rows) {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-key', String(c.id));
+    for (const f of ['name', 'brand', 'district', 'khoroo', 'zone_1xx', 'zone_2xx']) {
+      const td = document.createElement('td');
+      td.textContent = c[f] == null ? '' : String(c[f]);
+      tr.appendChild(td);
+    }
+    tb.appendChild(tr);
+  }
+});
+</script>
+</div>
+</body>
+</html>
