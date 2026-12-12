@@ -1,0 +1,16 @@
+{
+  "name": "Ойрын дэлгүүр — Улаанбаатар",
+  "short_name": "Ойрын дэлгүүр",
+  "description": "Байршлаа асаагаад хамгийн ойр дэлгүүрүүдээ олоорой.",
+  "lang": "mn",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

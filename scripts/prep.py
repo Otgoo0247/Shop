@@ -1,4 +1,4 @@
-"""Prepare dashboard data: khoroo/district boundaries, customer points, zones.
+"""Prepare the app data: khoroo/district boundaries, customer points, zones.
 Usage: python3 -I prep.py <kml> <khoroos.json> <outdir>
 """
 import sys, json, re, math
@@ -106,8 +106,16 @@ kh_rows = [{"district": k["district"], "khoroo": k["khoroo"], "number": k["numbe
             "area_km2": round(area_km2(k["geom"]), 2),
             "geom": json.dumps(mapping(simp(k["geom"], 0.0004)), separators=(",", ":"))}
            for k in sorted(khoroos, key=lambda x: (x["district"], x["number"]))]
+def label_point(g):
+    c = g.centroid
+    if g.contains(c):
+        return c
+    part = max(g.geoms, key=lambda x: x.area) if hasattr(g, "geoms") else g
+    return part.representative_point()
+
 d_rows = [{"district": d["district"], "khoroo_count": sum(1 for k in khoroos if k["district"] == d["district"]),
            "area_km2": round(area_km2(d["geom"]), 1),
+           "label_lat": round(label_point(d["geom"]).y, 5), "label_lon": round(label_point(d["geom"]).x, 5),
            "geom": json.dumps(mapping(simp(d["geom"], 0.0006)), separators=(",", ":"))}
           for d in districts]
 z_rows = [{"zone": z["zone"], "series": z["zone"][0] + "xx",
