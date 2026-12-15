@@ -562,8 +562,10 @@
   // ---------- start ----------
   async function load() {
     const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
-    const [customers, khoroos, districts] = await Promise.all([get('/data/customers.json'), get('/data/khoroos.json'), get('/data/districts.json')]);
-    state.stores = customers.map((c) => ({
+    // Stores added from the admin page come from /api/stores; the site still works if that is unavailable.
+    const added = fetch('/api/stores', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : { stores: [] })).then((j) => j.stores || []).catch(() => []);
+    const [customers, khoroos, districts, extra] = await Promise.all([get('/data/customers.json'), get('/data/khoroos.json'), get('/data/districts.json'), added]);
+    state.stores = customers.concat(extra).map((c) => ({
       id: Number(c.id),
       name: c.name === 'Untitled placemark' ? 'Нэр тодорхойгүй цэг' : String(c.name).trim(),
       brand: c.brand, district: c.district, khoroo: c.khoroo || '', khoroo_number: c.khoroo_number,

@@ -1,0 +1,6 @@
+{
+  "name": "ub-stores",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}
