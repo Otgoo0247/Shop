@@ -1,11 +1,11 @@
-/* Admin page: add, edit and remove stores shown in the public app. */
+/* Admin page: add stores shown in the public app. */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
   const BRANDS = ['Номин', 'Carrefour', 'E-mart', 'Оргил', 'Наран', 'Ханбүргэдэй', "O'Resh", 'BSB', 'Баясах', 'Fresco', 'Jetro'];
   const BOUNDS = { minLon: 87.7, maxLon: 119.95, minLat: 41.5, maxLat: 52.2 };
 
-  const state = { added: [], base: [], khoroos: null, editing: null, map: null };
+  const state = { added: [], base: [], khoroos: null, map: null };
 
   // ---------- helpers ----------
   function el(tag, cls, text) {
@@ -43,7 +43,7 @@
   async function api(method, url, body) {
     const r = await fetch(url, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : {},
+      headers: { 'Content-Type': 'application/json' }, redirect: 'error',
       body: body ? JSON.stringify(body) : undefined,
       cache: 'no-store',
     });
@@ -114,9 +114,9 @@
     baseLayer.clearLayers();
     addedLayer.clearLayers();
     state.base.forEach((s) => L.circleMarker([s.lat, s.lon], { radius: 4, weight: 1, color: '#fff', fillColor: '#94a3b8', fillOpacity: 0.9 })
-      .bindTooltip(s.name, { direction: 'top' }).addTo(baseLayer));
+      .bindTooltip(el('span', null, s.name), { direction: 'top' }).addTo(baseLayer));
     state.added.forEach((s) => L.circleMarker([s.lat, s.lon], { radius: 6, weight: 1.5, color: '#fff', fillColor: '#1d4ed8', fillOpacity: 1 })
-      .bindTooltip(s.name, { direction: 'top' }).on('click', () => startEdit(s.id)).addTo(addedLayer));
+      .bindTooltip(el('span', null, s.name), { direction: 'top' }).addTo(addedLayer));
   }
 
   // ---------- form ----------
@@ -146,7 +146,6 @@
     }
     $('pv-loc').textContent = locate(p.x, p.y) || 'Тооцоолж байна…';
     const near = [...state.base, ...state.added]
-      .filter((s) => s.id !== state.editing)
       .map((s) => ({ s, d: meters(p.y, p.x, s.lat, s.lon) }))
       .filter((o) => o.d < 60)
       .sort((a, b) => a.d - b.d);
@@ -175,35 +174,15 @@
   });
 
   function resetForm() {
-    state.editing = null;
     $('store-form').reset();
     $('f-brand').options[0].text = 'Автоматаар (нэрээс таних)';
     $('form-title').textContent = 'Шинэ дэлгүүр нэмэх';
     $('submit-btn').textContent = 'Нэмэх';
-    $('cancel-edit').hidden = true;
     $('form-error').hidden = true;
     updatePreview(false);
     renderList();
   }
   $('clear-btn').addEventListener('click', resetForm);
-  $('cancel-edit').addEventListener('click', resetForm);
-
-  function startEdit(id) {
-    const s = state.added.find((x) => x.id === id);
-    if (!s) return;
-    state.editing = id;
-    $('f-name').value = s.name;
-    $('f-x').value = String(s.lon);
-    $('f-y').value = String(s.lat);
-    $('f-brand').value = BRANDS.includes(s.brand) || s.brand === 'Бусад' ? s.brand : '';
-    $('form-title').textContent = 'Дэлгүүр засах';
-    $('submit-btn').textContent = 'Хадгалах';
-    $('cancel-edit').hidden = false;
-    $('form-error').hidden = true;
-    updatePreview(true);
-    renderList();
-    $('form-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
 
   $('store-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -218,15 +197,9 @@
     btn.disabled = true;
     try {
       const body = { name, x: p.x, y: p.y, brand: $('f-brand').value };
-      if (state.editing) {
-        const j = await api('PUT', '/api/admin/stores', Object.assign({ id: state.editing }, body));
-        state.added = state.added.map((s) => (s.id === j.store.id ? j.store : s));
-        toast(`«${j.store.name}» хадгалагдлаа.`);
-      } else {
         const j = await api('POST', '/api/admin/stores', body);
         state.added.unshift(j.store);
-        toast(`«${j.store.name}» нэмэгдлээ — ${j.store.district}${j.store.khoroo ? ', ' + j.store.khoroo : ''}. Сайт дээр хэдэн секундэд харагдана.`);
-      }
+        toast(`«${j.store.name}» нэмэгдлээ — ${j.store.district}${j.store.khoroo ? ', ' + j.store.khoroo : ''}. Үндсэн хуудсыг дахин нээж шалгана уу.`);
       drawMapStores();
       resetForm();
     } catch (ex) {
@@ -245,7 +218,7 @@
     const tb = $('rows');
     tb.replaceChildren();
     rows.forEach((s) => {
-      const tr = el('tr', state.editing === s.id ? 'is-editing' : '');
+      const tr = el('tr', '');
       const td1 = el('td'); td1.append(el('div', 'cell-name', s.name));
       const td2 = el('td', null, s.brand);
       const td3 = el('td'); td3.append(el('div', null, s.district), el('div', 'cell-sub', s.khoroo || ''));
@@ -257,48 +230,27 @@
       const view = el('button', 'btn btn-sm', 'Харах');
       view.type = 'button';
       view.addEventListener('click', () => { state.map.setView([s.lat, s.lon], 17); document.querySelector('.map-card').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
-      const edit = el('button', 'btn btn-sm', 'Засах');
-      edit.type = 'button';
-      edit.addEventListener('click', () => startEdit(s.id));
-      const del = el('button', 'btn btn-sm btn-danger', 'Устгах');
-      del.type = 'button';
-      let armed = null;
-      del.addEventListener('click', async () => {
-        if (!del.classList.contains('is-confirm')) {
-          del.classList.add('is-confirm'); del.textContent = 'Тийм, устгах';
-          armed = setTimeout(() => { del.classList.remove('is-confirm'); del.textContent = 'Устгах'; }, 4000);
-          return;
-        }
-        clearTimeout(armed);
-        del.disabled = true;
-        try {
-          await api('DELETE', `/api/admin/stores?id=${encodeURIComponent(s.id)}`);
-          state.added = state.added.filter((x) => x.id !== s.id);
-          if (state.editing === s.id) resetForm(); else renderList();
-          drawMapStores();
-          toast(`«${s.name}» устгагдлаа.`);
-        } catch (ex) { toast(ex.message, true); del.disabled = false; }
-      });
-      td7.append(view, edit, del);
+      td7.append(view);
       tr.append(td1, td2, td3, td4, td5, td6, td7);
       tb.append(tr);
     });
   }
   $('list-q').addEventListener('input', renderList);
 
-  $('export-csv').addEventListener('click', () => {
-    const cols = ['id', 'name', 'brand', 'district', 'khoroo', 'lon', 'lat', 'created_at'];
-    const esc = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-    const csv = '﻿' + [cols.join(','), ...state.added.map((s) => cols.map((c) => esc(s[c])).join(','))].join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'added-stores.csv';
-    document.body.appendChild(a); a.click(); a.remove();
-  });
-
-  // ---------- start ----------
-  initApp();
-  api('GET', '/api/admin/stores')
-    .then((r) => { state.added = r.stores || []; renderList(); drawMapStores(); })
-    .catch((e) => { toast(e.message, true); });
+  (async () => {
+    $('submit-btn').disabled = true;
+    try {
+      await initApp();
+      const data = await api('GET', '/api/admin/stores');
+      if (!Array.isArray(data.stores)) throw Error('Серверийн тохиргоог шалгана уу.');
+      state.added = data.stores;
+      renderList();
+      drawMapStores();
+      $('submit-btn').disabled = false;
+    } catch (e) {
+      $('form-error').textContent = e.message;
+      $('form-error').hidden = false;
+      toast(e.message, true);
+    }
+  })();
 })();

@@ -1,6 +1,6 @@
 {
   "name": "ub-stores",
-  "private": true,
+  "private": true, "scripts":{"start":"node server.mjs"},
   "type": "module",
-  "engines": { "node": ">=20" }
+  "engines": { "node": ">=24" }
 }

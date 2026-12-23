@@ -1,5 +1,3 @@
-import { redis, isConfigured } from './store.js';
-
 // Chains recognised from the start of a store's name (same list as scripts/prep.py).
 export const BRANDS = [
   ['Номин', 'Номин'], ['Carrefour', 'Carrefour'], ['E-mart', 'E-mart'], ['Оргил', 'Оргил'], ['Наран', 'Наран'],
@@ -16,26 +14,6 @@ export function send(res, status, body, cache = 'no-store') {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', cache);
   res.end(JSON.stringify(body));
-}
-
-// The admin API has no login. It only checks that storage is connected, and limits how many
-// changes one IP can send per hour so a script cannot flood the list.
-export async function requireStorage(req, res) {
-  if (!isConfigured()) {
-    send(res, 503, { error: 'Өгөгдлийн сан (Upstash Redis) холбогдоогүй байна.' });
-    return false;
-  }
-  if (req.method !== 'GET') {
-    const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
-    const key = `rate:write:${ip}`;
-    const n = Number(await redis('INCR', key));
-    if (n === 1) await redis('EXPIRE', key, 3600);
-    if (n > 120) {
-      send(res, 429, { error: 'Нэг цагт хэт олон өөрчлөлт илгээлээ. Түр хүлээгээд дахин оролдоно уу.' });
-      return false;
-    }
-  }
-  return true;
 }
 
 // Validate and normalise a store sent from the admin page.

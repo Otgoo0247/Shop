@@ -15,7 +15,7 @@
 
 <div id="app" class="admin-app">
   <header class="admin-top">
-    <div class="brand"><img src="/assets/icons/icon-192.png" alt="" width="28" height="28"><b>Ойрын дэлгүүр</b><span class="tag">Админ</span></div>
+    <div class="brand"><img src="/assets/icons/icon-192.png" alt="" width="28" height="28"><b>Ойрын дэлгүүр</b><span class="tag">Нээлттэй бүртгэл</span></div>
     <nav>
       <a href="/" target="_blank" rel="noopener" class="btn btn-sm">Сайтыг нээх</a>
     </nav>
@@ -25,9 +25,9 @@
     <section class="card" id="form-card">
       <div class="card-head">
         <h2 id="form-title">Шинэ дэлгүүр нэмэх</h2>
-        <button type="button" class="btn btn-sm" id="cancel-edit" hidden>Засварлахаа болих</button>
       </div>
-      <form id="store-form" novalidate>
+      <p class="hint">Нэмсэн дэлгүүр нийтэд шууд харагдана. Нэр, байршлаа шалгаад хувийн мэдээлэл оруулахгүй байна уу.</p>
+<form id="store-form" novalidate>
         <label class="field"><span>Дэлгүүрийн нэр *</span>
           <input type="text" id="f-name" class="input" maxlength="120" placeholder="ж: Номин Зайсан салбар" required>
         </label>
@@ -72,7 +72,6 @@
         <h2>Нэмэгдсэн дэлгүүрүүд <span class="count" id="count">0</span></h2>
         <div class="list-tools">
           <input type="search" id="list-q" class="input input-sm" placeholder="Хайх" aria-label="Жагсаалтаас хайх">
-          <button type="button" class="btn btn-sm" id="export-csv">CSV татах</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -89,6 +88,6 @@
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script src="/assets/vendor/leaflet/leaflet.js"></script>
-<script src="/assets/admin.js"></script>
+<script src="/assets/admin.js?v=addonly2"></script>
 </body>
 </html>
